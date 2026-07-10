@@ -101,27 +101,35 @@
         justify-content: center;
         margin: 18px 0;
         min-height: 0;
-        overflow: hidden;
+        min-width: 0;
     }
-    #gameCanvas {
-        border: 4px solid #451a03;
-        border-radius: 16px;
-        background: #fff;
-        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+    /* 枠・角丸・クリップを一手に引き受けるラッパー。
+       canvasとoverlayはこの中で同一の角にクリップされるため、
+       角の二重縁や白い隙間が原理的に発生しない。 */
+    .game-frame {
+        position: relative;
         width: 100%;
-        height: auto;
         max-height: 75vh;
         aspect-ratio: 400 / 550;
+        border: 4px solid #451a03;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        background: #fff;
         min-width: 0;
         min-height: 0;
+    }
+    #gameCanvas {
         display: block;
+        width: 100%;
+        height: 100%;
+        background: #fff;
     }
 
     /* ---------- overlays ---------- */
     .overlay {
         position: absolute;
-        inset: 4px;
-        border-radius: 12px;
+        inset: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -438,6 +446,7 @@
 </div>
 
 <div class="game-stage">
+    <div class="game-frame">
     <canvas id="gameCanvas" width="400" height="550"></canvas>
 
     <div id="startScreen" class="overlay overlay--start">
@@ -537,6 +546,7 @@
                 結果を𝕏にテキスト投稿する
             </button>
         </div>
+    </div>
     </div>
 </div>
 
