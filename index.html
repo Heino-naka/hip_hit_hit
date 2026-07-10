@@ -1,143 +1,477 @@
-:バグ修正完了版:index.html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>めざせ神速！パーフェクト・おしりぺんぺん</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <style>
-        body {
-            background: radial-gradient(circle, #fff1f2 0%, #fecdd3 100%);
-            touch-action: none;
-        }
-        canvas {
-            image-rendering: -moz-crisp-edges;
-            image-rendering: -webkit-crisp-edges;
-            image-rendering: pixelated;
-            image-rendering: crisp-edges;
-        }
-        .fade-in {
-            animation: fadeIn 0.3s ease-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.95); }
-            to { opacity: 1; transform: scale(1); }
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>めざせ神速！パーフェクト・おしりぺんぺん</title>
+<meta name="description" content="落ちてくる手をタイミングよく叩く、無料の反射神経ゲーム。見逃しゼロを目指せ！">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="めざせ神速！パーフェクト・おしりぺんぺん">
+<meta property="og:description" content="落ちてくる手をタイミングよく叩く、無料の反射神経ゲーム。見逃しゼロを目指せ！">
+<meta property="og:image" content="ogp.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="めざせ神速！パーフェクト・おしりぺんぺん">
+<meta name="twitter:description" content="落ちてくる手をタイミングよく叩く、無料の反射神経ゲーム。見逃しゼロを目指せ！">
+<meta name="twitter:image" content="ogp.png">
+
+<style>
+    * { box-sizing: border-box; }
+    html, body {
+        margin: 0;
+        padding: 0;
+    }
+    body {
+        height: 100vh;
+        width: 100vw;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+        background: radial-gradient(circle, #fff1f2 0%, #fecdd3 100%);
+        touch-action: none;
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    }
+    button {
+        font-family: inherit;
+        cursor: pointer;
+        border: none;
+    }
+    a { color: inherit; }
+
+    canvas {
+        image-rendering: -moz-crisp-edges;
+        image-rendering: -webkit-crisp-edges;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+    }
+
+    /* ---------- keyframes ---------- */
+    @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes bounceY {
+        0%, 100% { transform: translateY(-12%); animation-timing-function: cubic-bezier(0.8,0,1,1); }
+        50% { transform: translateY(0); animation-timing-function: cubic-bezier(0,0,0.2,1); }
+    }
+    @keyframes pulseOpacity {
+        0%, 100% { opacity: 1; }
+        50% { opacity: .5; }
+    }
+    .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    .anim-bounce { animation: bounceY 1s infinite; }
+    .anim-pulse { animation: pulseOpacity 2s cubic-bezier(0.4,0,0.6,1) infinite; }
+
+    .hidden { display: none !important; }
+
+    /* ---------- header ---------- */
+    .app-header {
+        text-align: center;
+        width: 100%;
+        max-width: 448px;
+        z-index: 10;
+    }
+    .app-title {
+        font-size: 28px;
+        font-weight: 800;
+        color: #e11d48;
+        letter-spacing: 0.05em;
+        margin: 0;
+        filter: drop-shadow(0 2px 2px rgba(255,255,255,0.8));
+    }
+    @media (min-width: 768px) { .app-title { font-size: 34px; } }
+    .app-subtitle {
+        font-size: 12px;
+        color: #78350f;
+        font-weight: 700;
+        margin: 4px 0 0;
+    }
+    @media (min-width: 768px) { .app-subtitle { font-size: 14px; } }
+
+    /* ---------- stage ---------- */
+    .game-stage {
+        position: relative;
+        width: 100%;
+        max-width: 448px;
+        flex-grow: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 8px 0;
+        min-height: 0;
+    }
+    #gameCanvas {
+        border: 4px solid #451a03;
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+        width: 100%;
+        height: auto;
+        max-height: 75vh;
+        aspect-ratio: 400 / 550;
+    }
+
+    /* ---------- overlays ---------- */
+    .overlay {
+        position: absolute;
+        inset: 0;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        padding: 24px;
+        text-align: center;
+    }
+    .overlay--start { background: rgba(0,0,0,0.75); z-index: 20; }
+    .overlay--result { background: rgba(0,0,0,0.85); z-index: 20; padding: 16px; }
+    .overlay--unlock { background: rgba(0,0,0,0.9); z-index: 30; }
+
+    .emoji-lg { font-size: 48px; margin-bottom: 4px; }
+    .emoji-xl { font-size: 64px; margin-bottom: 12px; }
+    .emoji-md { font-size: 36px; margin-bottom: 4px; }
+
+    .overlay-heading { font-size: 24px; font-weight: 900; color: #fb7185; margin: 0 0 8px; }
+    .overlay-desc { font-size: 12px; color: #d1d5db; margin: 0 0 16px; line-height: 1.6; }
+    .key-hint { color: #fcd34d; font-weight: 700; }
+
+    .highscore-chip {
+        margin-bottom: 16px;
+        padding: 6px 16px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.2);
+        font-size: 12px;
+    }
+    .highscore-value { font-weight: 700; color: #fde047; font-size: 14px; }
+
+    .time-select { width: 100%; max-width: 300px; margin-bottom: 16px; }
+    .time-select-label { font-size: 12px; font-weight: 700; color: #fcd34d; margin: 0 0 8px; text-align: center; }
+    .time-select-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+
+    .time-btn {
+        padding: 10px 12px;
+        background: #334155;
+        border-radius: 12px;
+        font-weight: 700;
+        font-size: 14px;
+        border: 2px solid #64748b;
+        transition: all .15s ease;
+        color: #fff;
+    }
+    .time-btn:hover { background: #475569; }
+    .time-btn.selected {
+        background: #e11d48;
+        border-color: #fb7185;
+        transform: scale(1.05);
+    }
+    .time-btn.selected:hover { background: #f43f5e; }
+    .time-btn-sub { display: block; font-size: 10px; font-weight: 400; color: #9ca3af; }
+    .time-btn.selected .time-btn-sub { color: #fda4af; }
+
+    .hidden-stage-btn {
+        width: 100%;
+        margin-top: 8px;
+        padding: 12px;
+        background: linear-gradient(to right, #1f2937, #111827);
+        border: 2px solid #374151;
+        border-radius: 12px;
+        font-weight: 900;
+        color: #6b7280;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: not-allowed;
+        transition: all .15s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    .hidden-stage-btn.unlocked {
+        background: linear-gradient(to right, #9333ea, #4f46e5);
+        color: #fff;
+        border-color: #d8b4fe;
+        cursor: pointer;
+    }
+    .hidden-stage-btn.unlocked:hover { transform: scale(1.05); }
+    .hidden-stage-btn.selected { transform: scale(1.05); box-shadow: 0 0 0 4px #fde047; }
+
+    .start-btn {
+        width: 100%;
+        max-width: 220px;
+        padding: 14px;
+        background: linear-gradient(to right, #f43f5e, #f59e0b);
+        border-radius: 999px;
+        font-weight: 900;
+        font-size: 18px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+        color: #fff;
+        border: 2px solid #fff;
+        transition: all .15s ease;
+    }
+    .start-btn:hover { transform: scale(1.05); }
+    .start-btn:active { transform: scale(0.95); }
+
+    .unlock-heading { font-size: 30px; font-weight: 900; color: #fde047; letter-spacing: 0.05em; margin: 0 0 8px; }
+    .unlock-desc { font-size: 18px; font-weight: 700; color: #fda4af; margin: 0 0 24px; line-height: 1.6; }
+    .unlock-tag { display: inline-block; color: #fff; background: #9333ea; padding: 4px 12px; border-radius: 8px; }
+    .unlock-close-btn {
+        padding: 12px 32px;
+        background: linear-gradient(to right, #fbbf24, #d97706);
+        border-radius: 999px;
+        font-weight: 900;
+        font-size: 18px;
+        border: 2px solid #fff;
+        color: #fff;
+        transition: all .15s ease;
+    }
+    .unlock-close-btn:hover { transform: scale(1.05); }
+
+    /* ---------- result screen ---------- */
+    .result-emoji { font-size: 36px; margin-bottom: 4px; }
+    .result-heading { font-size: 20px; font-weight: 900; color: #fbbf24; margin: 0 0 4px; }
+    .result-score-box {
+        margin: 4px 0;
+        background: rgba(255,255,255,0.1);
+        padding: 10px;
+        border-radius: 12px;
+        width: 100%;
+        max-width: 260px;
+    }
+    .result-score-label { color: #d1d5db; font-size: 10px; margin: 0; }
+    .result-score-value { font-size: 28px; font-weight: 900; color: #fb7185; margin: 2px 0; }
+    .result-combo { font-size: 12px; color: #fcd34d; margin: 0; }
+
+    .badges-row {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin: 6px 0;
+        min-height: 22px;
+    }
+    .badge-chip {
+        display: none;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        border: 1px solid;
+    }
+    .badge-chip.achieved { display: inline-block; }
+    .badge-chip--stage1 { background: rgba(56,189,248,0.15); color: #7dd3fc; border-color: #38bdf8; }
+    .badge-chip--stage2 { background: rgba(253,224,71,0.15); color: #fde047; border-color: #fbbf24; }
+
+    .result-rank-wrap { margin-bottom: 10px; }
+    .result-rank-label { font-size: 10px; color: #d1d5db; margin: 0; }
+    .result-rank-value { font-size: 17px; font-weight: 900; color: #fde047; margin: 2px 0 0; }
+
+    .result-actions {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        max-height: 190px;
+        overflow-y: auto;
+        padding: 0 8px;
+    }
+    .result-btn {
+        width: 100%;
+        max-width: 240px;
+        padding: 8px;
+        border-radius: 999px;
+        font-weight: 900;
+        font-size: 13px;
+        box-shadow: 0 10px 15px -3px rgba(0,0,0,0.3);
+        color: #fff;
+        border: 2px solid #fff;
+        transition: all .15s ease;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+    .result-btn:hover { transform: scale(1.05); }
+    .result-btn:active { transform: scale(0.95); }
+    .btn-restart { background: linear-gradient(to right, #10b981, #14b8a6); }
+    .btn-title { background: linear-gradient(to right, #475569, #334155); border-color: #94a3b8; padding: 8px; }
+    .btn-download { background: #f59e0b; border: 1px solid rgba(255,255,255,0.1); padding: 6px; }
+    .btn-share { background: #1da1f2; border: 1px solid rgba(255,255,255,0.1); padding: 6px; }
+
+    /* ---------- footer ---------- */
+    .footer-bar {
+        width: 100%;
+        max-width: 448px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255,255,255,0.8);
+        backdrop-filter: blur(8px);
+        padding: 10px 16px;
+        border-radius: 12px;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        border: 1px solid #fef3c7;
+        font-weight: 700;
+        color: #78350f;
+        z-index: 10;
+    }
+    .footer-row { width: 100%; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .kbd { background: #fde68a; padding: 2px 6px; border-radius: 4px; }
+    .mute-btn {
+        padding: 4px 12px;
+        background: #fef3c7;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        transition: background .15s ease;
+        color: #78350f;
+    }
+    .mute-btn:hover { background: #fde68a; }
+    .footer-credit {
+        font-size: 11px;
+        color: rgba(146,64,14,0.8);
+        letter-spacing: 0.05em;
+        padding-top: 4px;
+        border-top: 1px solid rgba(120,53,15,0.1);
+        width: 100%;
+        text-align: center;
+    }
+    .footer-credit a {
+        color: #e11d48;
+        text-decoration: underline;
+        text-decoration-color: rgba(251,113,133,0.5);
+        transition: color .15s ease;
+    }
+    .footer-credit a:hover { color: #be123c; }
+</style>
 </head>
-<body class="h-screen w-screen flex flex-col items-center justify-between p-4 overflow-hidden select-none">
+<body>
 
-    <div class="text-center w-full max-w-md z-10">
-        <h1 class="text-3xl md:text-4xl font-extrabold text-rose-600 drop-shadow-[0_2px_2px_rgba(255,255,255,0.8)] tracking-wider">
-            🍑 おしりぺんぺん達人 🍑
-        </h1>
-        <p class="text-xs md:text-sm text-amber-900 font-bold mt-1">スピード連動BGM搭載！リズムに乗って叩け！</p>
-    </div>
+<div class="app-header">
+    <h1 class="app-title">🍑 おしりぺんぺん達人 🍑</h1>
+    <p class="app-subtitle">スピード連動BGM搭載！リズムに乗って叩け！</p>
+</div>
 
-    <div class="relative w-full max-w-md flex-grow flex items-center justify-center my-2">
-        <canvas id="gameCanvas" width="400" height="550" class="border-4 border-amber-950 rounded-2xl bg-white shadow-2xl w-full h-auto max-h-[75vh] aspect-[400/550]"></canvas>
+<div class="game-stage">
+    <canvas id="gameCanvas" width="400" height="550"></canvas>
 
-        <div id="startScreen" class="absolute inset-0 bg-black/75 rounded-2xl flex flex-col items-center justify-center text-white p-6 text-center z-20">
-            <span class="text-5xl animate-bounce mb-1">🍑</span>
-            <h2 class="text-2xl font-black text-rose-400 mb-2">ぺんぺんロード</h2>
-            
-            <p class="text-xs text-gray-300 mb-4 leading-relaxed">
-                落ちてくる「手」がおしりに重なる瞬間に叩け！<br>
-                <span class="text-amber-300 font-bold">左タップ：左おしり(D) ｜ 右タップ：右おしり(J)</span>
-            </p>
+    <div id="startScreen" class="overlay overlay--start">
+        <span class="emoji-lg anim-bounce">🍑</span>
+        <h2 class="overlay-heading">ぺんぺんロード</h2>
 
-            <div class="mb-4 px-4 py-1.5 bg-white/10 rounded-full border border-white/20 text-xs">
-                👑 じぶんのハイスコア: <span id="highScoreText" class="font-bold text-yellow-300 text-sm">0</span> 点
-            </div>
+        <p class="overlay-desc">
+            落ちてくる「手」がおしりに重なる瞬間に叩け！<br>
+            <span class="key-hint">左タップ：左おしり(D) ｜ 右タップ：右おしり(J)</span><br>
+            <span class="key-hint">りょうての おやゆびで もつと あそびやすいよ！</span>
+        </p>
 
-            <div class="w-full max-w-[300px] mb-4">
-                <p class="text-xs font-bold text-amber-300 mb-2 text-center">⏱️ プレイ時間を選択してスタート！</p>
-                <div class="grid grid-cols-3 gap-2 mb-2">
-                    <button class="time-select-btn px-3 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold text-sm border-2 border-slate-500 transition-all" data-time="15">
-                        15秒<br><span class="text-[10px] text-gray-400 font-normal">おためし</span>
-                    </button>
-                    <button class="time-select-btn px-3 py-2.5 bg-rose-600 hover:bg-rose-500 rounded-xl font-bold text-sm border-2 border-rose-400 transition-all scale-105" data-time="30">
-                        30秒<br><span class="text-[10px] text-rose-200 font-normal">おすすめ</span>
-                    </button>
-                    <button class="time-select-btn px-3 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-xl font-bold text-sm border-2 border-slate-500 transition-all" data-time="45">
-                        45秒<br><span class="text-[10px] text-gray-400 font-normal">たっぷり</span>
-                    </button>
-                </div>
-                
-                <button id="hiddenStageBtn" class="w-full mt-2 py-3 bg-gradient-to-r from-gray-800 to-gray-900 border-2 border-gray-700 rounded-xl font-black text-gray-500 flex items-center justify-center gap-1 cursor-not-allowed transition-all relative overflow-hidden" disabled>
-                    <span id="lockIcon">🔒</span> 
-                    <span id="lockText">隠し: 60秒（達人スコア8000点で解放！）</span>
+        <div class="highscore-chip">
+            👑 じぶんのハイスコア: <span id="highScoreText" class="highscore-value">0</span> 点
+        </div>
+
+        <div class="time-select">
+            <p class="time-select-label">⏱️ プレイ時間を選択してスタート！</p>
+            <div class="time-select-grid">
+                <button class="time-select-btn time-btn" data-time="15">
+                    15秒<span class="time-btn-sub">おためし</span>
+                </button>
+                <button class="time-select-btn time-btn selected" data-time="30">
+                    30秒<span class="time-btn-sub">おすすめ</span>
+                </button>
+                <button class="time-select-btn time-btn" data-time="45">
+                    45秒<span class="time-btn-sub">たっぷり</span>
                 </button>
             </div>
 
-            <button id="startButton" class="w-full max-w-[220px] py-3.5 bg-gradient-to-r from-rose-500 to-amber-500 rounded-full font-black text-lg shadow-lg hover:scale-105 active:scale-95 transition-all text-white border-2 border-white">
-                たたきにいくッ！
+            <button id="hiddenStageBtn" class="hidden-stage-btn" disabled>
+                <span id="lockIcon">🔒</span>
+                <span id="lockText">隠し: 60秒（達人スコア8000点で解放！）</span>
             </button>
         </div>
 
-        <div id="unlockPopup" class="absolute inset-0 bg-black/90 rounded-2xl flex flex-col items-center justify-center text-white p-6 text-center z-30 hidden fade-in">
-            <span class="text-7xl animate-bounce mb-3">🎉</span>
-            <h3 class="text-3xl font-black text-yellow-300 tracking-wider mb-2">限界突破！</h3>
-            <p class="text-lg font-bold text-rose-300 mb-6">
-                ハイスコア8000点突破！おめでとう！<br>
-                <span class="text-white bg-purple-600 px-3 py-1 rounded-lg">隠しステージ「60秒：伝説のぺんぺん」</span><br>
-                が永久にアンロックされたぞ！
-            </p>
-            <button id="unlockCloseBtn" class="px-8 py-3 bg-gradient-to-r from-amber-400 to-amber-600 rounded-full font-black text-lg border-2 border-white hover:scale-105 transition-all">
-                挑戦する！
-            </button>
-        </div>
-
-        <div id="resultScreen" class="absolute inset-0 bg-black/85 rounded-2xl flex flex-col items-center justify-center text-white p-4 text-center z-20 hidden">
-            <span class="text-4xl mb-1">🏆</span>
-            <h2 class="text-xl font-black text-amber-400 mb-1">しゅうりょう！</h2>
-            
-            <div class="my-1 bg-white/10 p-2.5 rounded-xl w-full max-w-[260px]">
-                <p class="text-gray-300 text-[10px]">あなたのおしり叩きスコア</p>
-                <p id="finalScore" class="text-3xl font-black text-rose-400 my-0.5">0 点</p>
-                <p id="finalCombo" class="text-xs text-amber-300">最大コンボ: 0</p>
-            </div>
-
-            <div class="mb-3">
-                <p class="text-[10px] text-gray-300">授与された称号</p>
-                <p id="finalRank" class="text-lg font-black text-yellow-300 animate-pulse mt-0.5">？？？</p>
-            </div>
-
-            <div class="w-full flex flex-col items-center gap-1.5 max-h-[190px] overflow-y-auto px-2">
-                <button id="restartButton" class="w-full max-w-[240px] py-2 bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full font-black text-xs md:text-sm shadow-lg hover:scale-105 active:scale-95 transition-all text-white border-2 border-white flex-shrink-0">
-                    同じ設定でもういっかい！
-                </button>
-
-                <button id="toTitleButton" class="w-full max-w-[240px] py-2 bg-gradient-to-r from-slate-600 to-slate-700 hover:from-slate-500 hover:to-slate-600 rounded-full font-black text-xs md:text-sm shadow-lg hover:scale-105 active:scale-95 transition-all text-white border-2 border-slate-400 flex-shrink-0">
-                    🔄 コースを選び直す（タイトルへ）
-                </button>
-
-                <button id="downloadImageButton" class="w-full max-w-[240px] py-1.5 bg-amber-500 hover:bg-amber-600 rounded-full font-black text-xs flex items-center justify-center gap-2 transition-all text-white border border-white/10 hover:scale-105 active:scale-95 flex-shrink-0">
-                    📥 結果を画像として保存 (DL)
-                </button>
-
-                <button id="shareTwitterButton" class="w-full max-w-[240px] py-1.5 bg-[#1da1f2] hover:bg-[#1a91da] rounded-full font-black text-xs flex items-center justify-center gap-2 transition-all text-white border border-white/10 hover:scale-105 active:scale-95 flex-shrink-0">
-                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
-                        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
-                    </svg>
-                    結果を𝕏にテキスト投稿する
-                </button>
-            </div>
-        </div>
+        <button id="startButton" class="start-btn">
+            たたきにいくッ！
+        </button>
     </div>
 
-    <div class="w-full max-w-md flex flex-col items-center gap-2 bg-white/80 backdrop-blur px-4 py-2.5 rounded-xl shadow-md border border-amber-100 font-bold text-amber-900 z-10">
-        <div class="w-full flex justify-between items-center text-sm">
-            <div>操作: <span class="bg-amber-200 px-1.5 py-0.5 rounded">D</span>(左) <span class="bg-amber-200 px-1.5 py-0.5 rounded">J</span>(右) / タップ</div>
-            <button id="muteButton" class="px-3 py-1 bg-amber-100 rounded-lg hover:bg-amber-200 transition-colors flex items-center gap-1 text-xs">
-                <span>🔊</span><span>音あり</span>
+    <div id="unlockPopup" class="overlay overlay--unlock hidden fade-in">
+        <span class="emoji-xl anim-bounce">🎉</span>
+        <h3 class="unlock-heading">限界突破！</h3>
+        <p class="unlock-desc">
+            ハイスコア8000点突破！おめでとう！<br>
+            <span class="unlock-tag">隠しステージ「60秒：伝説のぺんぺん」</span><br>
+            が永久にアンロックされたぞ！
+        </p>
+        <button id="unlockCloseBtn" class="unlock-close-btn">
+            挑戦する！
+        </button>
+    </div>
+
+    <div id="resultScreen" class="overlay overlay--result hidden">
+        <span class="result-emoji">🏆</span>
+        <h2 class="result-heading">しゅうりょう！</h2>
+
+        <div class="result-score-box">
+            <p class="result-score-label">あなたのおしり叩きスコア</p>
+            <p id="finalScore" class="result-score-value">0 点</p>
+            <p id="finalCombo" class="result-combo">最大コンボ: 0</p>
+        </div>
+
+        <div class="badges-row" id="badgesRow">
+            <span id="badgeStage1" class="badge-chip badge-chip--stage1">見逃しゼロ</span>
+            <span id="badgeStage2" class="badge-chip badge-chip--stage2">パーフェクト ビチィィィン!!</span>
+        </div>
+
+        <div class="result-rank-wrap">
+            <p class="result-rank-label">授与された称号</p>
+            <p id="finalRank" class="result-rank-value anim-pulse">？？？</p>
+        </div>
+
+        <div class="result-actions">
+            <button id="restartButton" class="result-btn btn-restart">
+                同じ設定でもういっかい！
+            </button>
+
+            <button id="toTitleButton" class="result-btn btn-title">
+                🔄 コースを選び直す（タイトルへ）
+            </button>
+
+            <button id="downloadImageButton" class="result-btn btn-download">
+                📥 結果を画像として保存 (DL)
+            </button>
+
+            <button id="shareTwitterButton" class="result-btn btn-share">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path>
+                </svg>
+                結果を𝕏にテキスト投稿する
             </button>
         </div>
-        <div class="text-[11px] text-amber-800/80 tracking-wider pt-1 border-t border-amber-900/10 w-full text-center">
-            Created by <a href="https://lit.link/heinaka" target="_blank" rel="noopener noreferrer" class="text-rose-600 hover:text-rose-700 underline decoration-rose-400/50 transition-all">へいなか</a>
-        </div>
     </div>
+</div>
+
+<div class="footer-bar">
+    <div class="footer-row">
+        <div>操作: <span class="kbd">D</span>(左) <span class="kbd">J</span>(右) / タップ</div>
+        <button id="muteButton" class="mute-btn">
+            <span>🔊</span><span>音あり</span>
+        </button>
+    </div>
+    <div class="footer-credit">
+        Created by <a href="https://lit.link/heinaka" target="_blank" rel="noopener noreferrer">へいなか</a>
+    </div>
+</div>
 
 <script>
 /**
@@ -179,9 +513,34 @@ let isMuted = false;
 let currentRankName = ""; 
 
 const UNLOCK_SCORE_LIMIT = 8000;
+const DOUBLE_SPAWN_COMBO_REQUIRE = 15;   // c: 同時押し解禁コンボ
+const DOUBLE_SPAWN_COOLDOWN_MS = 500;    // a: 同時押しの最短間隔
 
 let highScore = parseInt(localStorage.getItem('butt_high_score_v3') || '0');
 let isHiddenStageUnlocked = localStorage.getItem('butt_hidden_unlocked_v3') === 'true';
+
+// ノーミス二段階判定用カウンタ
+let missCount = 0;
+let hitCount = 0;
+let perfectCount = 0;
+let stage1Achieved = false; // 段階1: 見逃しゼロ
+let stage2Achieved = false; // 段階2: パーフェクト ビチィィィン!!（オールPERFECT）
+let lastDoubleSpawnTime = 0;
+
+const badgeStage1El = document.getElementById('badgeStage1');
+const badgeStage2El = document.getElementById('badgeStage2');
+
+function vibrate(pattern) {
+    try {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch (e) { /* 非対応端末は無視 */ }
+}
+
+function getLiveStatus() {
+    if (missCount > 0) return null;
+    if (hitCount === 0) return { text: "オールパーフェクト継続中", color: "#d97706" };
+    return { text: "見逃しゼロ継続中", color: "#0284c7" };
+}
 
 const lanes = [
     { x: 125, key: 'd' }, 
@@ -371,8 +730,7 @@ function updateMenuUI() {
         localStorage.setItem('butt_hidden_unlocked_v3', 'true');
         
         hiddenStageBtn.disabled = false;
-        hiddenStageBtn.classList.remove('from-gray-800', 'to-gray-900', 'text-gray-500', 'cursor-not-allowed');
-        hiddenStageBtn.classList.add('from-purple-600', 'to-indigo-600', 'text-white', 'hover:scale-105', 'active:scale-95', 'border-purple-300');
+        hiddenStageBtn.classList.add('unlocked');
         lockIcon.innerText = "👑";
         lockText.innerText = "隠し: 60秒（伝説のぺんぺん）";
     }
@@ -383,14 +741,10 @@ timeButtons.forEach(btn => {
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         initAudio();
-        timeButtons.forEach(b => {
-            b.classList.remove('bg-rose-600', 'border-rose-400', 'scale-105');
-            b.classList.add('bg-slate-700', 'border-slate-500');
-        });
-        hiddenStageBtn.classList.remove('scale-105', 'ring-4', 'ring-yellow-300');
+        timeButtons.forEach(b => b.classList.remove('selected'));
+        hiddenStageBtn.classList.remove('selected');
 
-        btn.classList.add('bg-rose-600', 'border-rose-400', 'scale-105');
-        btn.classList.remove('bg-slate-700', 'border-slate-500');
+        btn.classList.add('selected');
 
         chosenTime = parseInt(btn.getAttribute('data-time'));
         playSound('hit');
@@ -402,11 +756,8 @@ hiddenStageBtn.addEventListener('click', (e) => {
     if (hiddenStageBtn.disabled) return;
     initAudio();
 
-    timeButtons.forEach(b => {
-        b.classList.remove('bg-rose-600', 'border-rose-400', 'scale-105');
-        b.classList.add('bg-slate-700', 'border-slate-500');
-    });
-    hiddenStageBtn.classList.add('scale-105', 'ring-4', 'ring-yellow-300');
+    timeButtons.forEach(b => b.classList.remove('selected'));
+    hiddenStageBtn.classList.add('selected');
 
     chosenTime = 60;
     playSound('fever');
@@ -451,12 +802,127 @@ shareTwitterButton.addEventListener('click', (e) => {
     window.open(twitterIntentUrl, '_blank', 'noopener,noreferrer');
 });
 
+function roundRectPath(c, x, y, w, h, r) {
+    c.beginPath();
+    c.roundRect(x, y, w, h, r);
+}
+
+function buildResultCard() {
+    const W = 1080, H = 1350;
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const c = off.getContext('2d');
+
+    const grad = c.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#fff1f2');
+    grad.addColorStop(1, '#fecdd3');
+    c.fillStyle = grad;
+    c.fillRect(0, 0, W, H);
+
+    c.fillStyle = '#ffffff';
+    c.strokeStyle = '#e11d48';
+    c.lineWidth = 10;
+    roundRectPath(c, 60, 70, W - 120, H - 140, 48);
+    c.fill();
+    c.stroke();
+
+    c.textAlign = 'center';
+
+    c.fillStyle = '#e11d48';
+    c.font = "900 54px sans-serif";
+    c.fillText('🍑 おしりぺんぺん結果 🍑', W / 2, 175);
+
+    let modeLabel = `${chosenTime}秒モード`;
+    if (chosenTime === 60) modeLabel = '伝説の60秒モード';
+    c.fillStyle = '#4b5563';
+    c.font = "bold 28px sans-serif";
+    c.fillText(`【 プレイ環境：${modeLabel} 】`, W / 2, 222);
+
+    c.fillStyle = '#fff1f2';
+    roundRectPath(c, 140, 265, W - 280, 220, 32);
+    c.fill();
+
+    c.fillStyle = '#9f1239';
+    c.font = "bold 26px sans-serif";
+    c.fillText('獲得スコア', W / 2, 325);
+
+    c.fillStyle = '#e11d48';
+    c.font = "900 86px monospace";
+    c.fillText(`${score} 点`, W / 2, 435);
+
+    c.fillStyle = '#b45309';
+    c.font = "900 36px sans-serif";
+    c.fillText(`🔥 最大コンボ: ${maxCombo} 回`, W / 2, 550);
+
+    let cursorY = 615;
+    const badges = [];
+    if (stage1Achieved) {
+        badges.push({ lines: ['見逃しゼロ'], bg: 'rgba(56,189,248,0.15)', fg: '#0284c7', border: '#38bdf8' });
+    }
+    if (stage2Achieved) {
+        badges.push({ lines: ['パーフェクト', 'ビチィィィン!!'], bg: 'rgba(253,224,71,0.20)', fg: '#b45309', border: '#fbbf24' });
+    }
+
+    if (badges.length > 0) {
+        c.font = "900 24px sans-serif";
+        const widths = badges.map(b => Math.max(...b.lines.map(l => c.measureText(l).width)) + 64);
+        const gap = 24;
+        const totalW = widths.reduce((a, b) => a + b, 0) + gap * (badges.length - 1);
+        let x = W / 2 - totalW / 2;
+        badges.forEach((b, i) => {
+            const w = widths[i];
+            const h = b.lines.length > 1 ? 82 : 54;
+            c.fillStyle = b.bg;
+            c.strokeStyle = b.border;
+            c.lineWidth = 3;
+            roundRectPath(c, x, cursorY, w, h, h / 2);
+            c.fill();
+            c.stroke();
+            c.fillStyle = b.fg;
+            c.font = "900 24px sans-serif";
+            if (b.lines.length > 1) {
+                c.fillText(b.lines[0], x + w / 2, cursorY + 34);
+                c.fillText(b.lines[1], x + w / 2, cursorY + 64);
+            } else {
+                c.fillText(b.lines[0], x + w / 2, cursorY + h / 2 + 9);
+            }
+            x += w + gap;
+        });
+        cursorY += 110;
+    } else {
+        cursorY += 20;
+    }
+
+    c.fillStyle = '#6b7280';
+    c.font = "bold 24px sans-serif";
+    c.fillText('授与された称号', W / 2, cursorY + 30);
+
+    c.fillStyle = '#d97706';
+    c.font = "900 44px sans-serif";
+    c.fillText(currentRankName, W / 2, cursorY + 85);
+
+    c.fillStyle = '#9ca3af';
+    c.font = "bold 20px monospace";
+    c.fillText('めざせ神速！パーフェクト・おしりぺんぺん', W / 2, H - 130);
+
+    c.fillStyle = '#b45309';
+    c.font = "bold 24px sans-serif";
+    c.fillText('Created by へいなか（lit.link/heinaka）', W / 2, H - 90);
+
+    c.fillStyle = '#d1d5db';
+    c.font = "900 16px sans-serif";
+    c.fillText('Oshiri Penpen Master v4', W / 2, H - 56);
+
+    return off;
+}
+
 downloadImageButton.addEventListener('click', (e) => {
     e.stopPropagation();
     try {
+        const card = buildResultCard();
         const link = document.createElement('a');
         link.download = `oshiri_達人結果_${score}点.png`;
-        link.href = canvas.toDataURL('image/png');
+        link.href = card.toDataURL('image/png');
         link.click();
     } catch (err) {
         console.error("画像保存に失敗しました", err);
@@ -498,6 +964,12 @@ function startGame() {
     score = 0;
     combo = 0;
     maxCombo = 0;
+    missCount = 0;
+    hitCount = 0;
+    perfectCount = 0;
+    stage1Achieved = false;
+    stage2Achieved = false;
+    lastDoubleSpawnTime = 0;
     timeLeft = chosenTime; 
     notes = [];
     particles = [];
@@ -510,6 +982,9 @@ function startGame() {
     butts[0].squishX = 0; butts[0].squishY = 0;
     butts[1].squishX = 0; butts[1].squishY = 0;
     lastSpawnTime = performance.now();
+
+    badgeStage1El.classList.remove('achieved');
+    badgeStage2El.classList.remove('achieved');
     
     startScreen.classList.add('hidden');
     resultScreen.classList.add('hidden');
@@ -549,9 +1024,22 @@ function endGame() {
     else if (score >= 1500) currentRankName = "🐥 ぺんぺん見習い 🐥";
     else currentRankName = "おしり素人 🍑";
 
+    const playedAnyNote = (perfectCount + hitCount) > 0;
+    stage1Achieved = playedAnyNote && missCount === 0;
+    stage2Achieved = stage1Achieved && hitCount === 0;
+
     finalScoreText.innerText = `${score} 点 ${isNewHighScore ? '✨NEW!✨' : ''}`;
     finalComboText.innerText = `最大コンボ: ${maxCombo} 回`;
     finalRankText.innerText = currentRankName;
+
+    badgeStage1El.classList.toggle('achieved', stage1Achieved);
+    badgeStage2El.classList.toggle('achieved', stage2Achieved);
+
+    if (stage2Achieved) {
+        vibrate([25, 60, 25, 60, 50]);
+    } else if (stage1Achieved) {
+        vibrate([25, 60, 25]);
+    }
     
     resultScreen.classList.remove('hidden');
 
@@ -602,12 +1090,14 @@ function triggerPerfect(laneIndex, noteIndex) {
     const butt = butts[laneIndex];
     notes.splice(noteIndex, 1);
     combo++;
+    perfectCount++;
     if (combo > maxCombo) maxCombo = combo;
     
     const isFever = combo >= 10;
     score += isFever ? 200 : 100;
 
     playSound('perfect');
+    vibrate(20);
     butt.redness = 1.0; 
 
     addTextEffect(lanes[laneIndex].x, butt.targetY - 50, "ビチィィィンッ！！", "#ff1493", 32, isFever);
@@ -627,12 +1117,14 @@ function triggerHit(laneIndex, noteIndex) {
     const butt = butts[laneIndex];
     notes.splice(noteIndex, 1);
     combo++;
+    hitCount++;
     if (combo > maxCombo) maxCombo = combo;
 
     const isFever = combo >= 10;
     score += isFever ? 100 : 50;
 
     playSound('hit');
+    vibrate(10);
     butt.redness = 0.6; 
 
     addTextEffect(lanes[laneIndex].x, butt.targetY - 45, "パーン！", "#ff4500", 24, isFever);
@@ -640,9 +1132,16 @@ function triggerHit(laneIndex, noteIndex) {
 }
 
 function triggerMiss(laneIndex, message) {
+    const wasNoMissSoFar = (missCount === 0);
     combo = 0;
+    missCount++;
     playSound('miss');
+    vibrate([15, 40, 15]);
     addTextEffect(lanes[laneIndex].x, butts[laneIndex].targetY - 45, message, "#64748b", 22, false);
+
+    if (wasNoMissSoFar) {
+        addTextEffect(canvas.width / 2, 250, "見逃しゼロ とだえた…", "#94a3b8", 18, false);
+    }
 }
 
 function createSparks(x, y, color, count) {
@@ -877,9 +1376,18 @@ function gameLoop(timestamp) {
 
         if (timestamp - lastSpawnTime > spawnInterval) {
             const lane = Math.random() < 0.5 ? 0 : 1;
-            if (isFever && Math.random() < 0.25) {
+
+            // c: 同時押しはcombo15以上でのみ解禁（極めるほど開く深さ）
+            const doubleSpawnUnlocked = combo >= DOUBLE_SPAWN_COMBO_REQUIRE;
+            // a: ボードが空、かつ前回の同時押しから500ms以上経過している時だけ許可
+            const boardClear = notes.length === 0;
+            const doubleCooldownReady = (timestamp - lastDoubleSpawnTime) >= DOUBLE_SPAWN_COOLDOWN_MS;
+            const canDoubleSpawn = isFever && doubleSpawnUnlocked && boardClear && doubleCooldownReady;
+
+            if (canDoubleSpawn && Math.random() < 0.25) {
                 notes.push({ lane: 0, y: -60 });
                 notes.push({ lane: 1, y: -60 });
+                lastDoubleSpawnTime = timestamp;
             } else {
                 notes.push({ lane: lane, y: -60 });
             }
@@ -965,6 +1473,16 @@ function gameLoop(timestamp) {
         ctx.fillStyle = timeLeft <= 5 ? "#ef4444" : "#1f2937";
         if (timeLeft <= 5 && Math.floor(timestamp / 250) % 2 === 0) ctx.fillStyle = "transparent";
         ctx.fillText(`${timeLeft}s`, canvas.width - 20, 54);
+
+        const liveStatus = getLiveStatus();
+        if (liveStatus) {
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.font = "bold 12px sans-serif";
+            ctx.fillStyle = liveStatus.color;
+            ctx.fillText(liveStatus.text, canvas.width / 2, 82);
+            ctx.restore();
+        }
 
         if (combo >= 3) {
             ctx.textAlign = "center";
@@ -1062,6 +1580,7 @@ requestAnimationFrame((t) => {
     lastSpawnTime = t;
     gameLoop(t);
 });
+
 </script>
 </body>
 </html>
